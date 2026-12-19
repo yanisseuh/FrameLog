@@ -1,6 +1,0 @@
-ALTER TABLE benchmarks
-    ADD COLUMN ram VARCHAR(40) NOT NULL DEFAULT 'Non précisé',
-    ADD COLUMN ddr VARCHAR(40) NOT NULL DEFAULT 'Non précisé',
-    ADD COLUMN speed VARCHAR(40) NOT NULL DEFAULT 'Non précisé',
-    ADD COLUMN vram VARCHAR(40) NOT NULL DEFAULT 'Non précisé',
-    ADD COLUMN disk VARCHAR(40) NOT NULL DEFAULT 'Non précisé';
