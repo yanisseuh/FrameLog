@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr" data-storage="local">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0e12">
+  <meta name="description" content="FrameLog, un journal personnel pour comparer les performances de tes jeux sur PC.">
+  <title>FrameLog · Tableau de bord</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="assets/chart.umd.js"></script>
+  <script defer src="assets/icons.js"></script>
+  <script defer src="benchmarks.js"></script>
+  <script defer src="storage.js"></script>
+  <script defer src="dashboard.js"></script>
+  <script defer src="compare.js"></script>
+  <script defer src="hardware.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a href="#accueil" class="brand" aria-label="FrameLog, accueil">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Frame<span>Log</span>
+      </a>
+      <nav aria-label="Navigation principale">
+        <a href="#accueil"><i data-icon="LayoutDashboard"></i>Vue d’ensemble</a>
+        <a href="#historique"><i data-icon="History"></i>Historique</a>
+        <a href="#comparer"><i data-icon="GitCompareArrows"></i>Comparer</a>
+      </nav>
+      <div class="account">
+        <label class="mode">
+          <i data-icon="Database"></i>
+          <select id="mode" aria-label="Source des tests">
+            <option value="demo">Mode démo</option>
+            <option value="mine">Mes tests</option>
+          </select>
+        </label>
+        <button id="theme" class="icon-btn" type="button" aria-label="Mode clair"></button>
+        <button id="preferences" class="icon-btn" aria-label="Paramètres" title="Paramètres"><i data-icon="Settings"></i></button>
+        <button class="avatar" id="profile" title="Ma configuration" aria-label="Ma configuration">Y</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="title-row">
+      <div><h1 id="page-title">Tableau de bord</h1></div>
+      <div class="actions">
+        <button id="export" title="Exporter en CSV" aria-label="Exporter en CSV" class="btn" disabled><i data-icon="Download"></i>Exporter</button>
+        <button id="create" class="btn primary" disabled><i data-icon="Plus"></i>Nouveau test</button>
+      </div>
+    </div>
+    <div id="issue" role="alert" hidden></div>
+    <noscript>Active JavaScript pour consulter et comparer tes benchmarks.</noscript>
+    <section id="overview" aria-label="Statistiques" hidden>
+      <div class="metrics" id="metrics"></div>
+      <div class="overview-grid">
+        <section class="panel chart-panel">
+          <div class="section-head">
+            <h2>Évolution des FPS</h2>
+            <select id="chart-game" aria-label="Jeu du graphique"></select>
+          </div>
+          <div class="legend">
+            <span>FPS moyens</span><span>1 % low</span>
+          </div>
+          <div class="graph">
+            <canvas id="trend" role="img" aria-label="FPS moyens et 1 % low par test, du plus ancien au plus récent"></canvas>
+          </div>
+          <div class="chart-foot" id="chart-foot"></div>
+        </section>
+        <section id="last" class="panel" aria-label="Dernier test"></section>
+      </div>
+    </section>
+    <section id="history" class="panel history" hidden>
+      <div class="section-head">
+        <h2 id="history-title">Tests récents</h2>
+        <a href="#historique" class="more" id="all">Tout voir <i data-icon="ChevronRight"></i></a>
+      </div>
+      <div id="filters" hidden>
+        <label class="search"><i data-icon="Search"></i><input id="query" type="search" placeholder="Jeu, carte graphique, notes…" aria-label="Rechercher un test"></label>
+        <select id="filter-game" aria-label="Filtrer par jeu"></select>
+        <select id="sort" aria-label="Trier les tests">
+          <option value="recent">Plus récents</option>
+          <option value="old">Plus anciens</option>
+          <option value="fps">Meilleurs FPS</option>
+          <option value="low">Meilleurs 1 % low</option>
+          <option value="latency">Latence la plus basse</option>
+        </select>
+      </div>
+      <div id="rows"></div>
+      <div id="pager" hidden>
+        <button class="btn" id="prev">Précédent</button><span id="page" aria-live="polite"></span>
+        <button class="btn" id="next">Suivant</button>
+      </div>
+    </section>
+    <section id="comparison" hidden>
+      <div id="choices">
+        <label>Test de référence<select id="ref"></select></label>
+        <button id="swap" class="icon-btn" title="Inverser les tests" aria-label="Inverser les tests"><i data-icon="ArrowLeftRight"></i></button>
+        <label>Test à comparer<select id="challenger"></select></label>
+      </div>
+      <div id="comparison-body"></div>
+    </section>
+    <div class="panel empty" id="empty" hidden></div>
+    <footer><span id="storage"></span><span>FrameLog · <a href="https://github.com/yanisseuh" rel="noopener noreferrer" target="_blank">Yanisse</a></span></footer>
+  </main>
+
+  <dialog id="editor" aria-labelledby="edit-title">
+    <form id="bench-form">
+      <header><h2 id="edit-title">Nouveau test</h2><button class="icon-btn" type="button" data-close aria-label="Fermer"><i data-icon="X"></i></button></header>
+      <div class="dialog-body">
+        <p id="save-hint" class="hint"></p>
+        <div class="two">
+          <label>Jeu<input name="game" list="games" placeholder="Nom du jeu" maxlength="80" required></label>
+          <label>Date et heure<input name="testedAt" type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59" required></label>
+        </div>
+        <datalist id="games"></datalist>
+        <fieldset><legend>Mesures</legend>
+          <div class="three">
+            <label>FPS moyens<input name="fps" type="number" step="0.01" min="0.01" max="9999" placeholder="120" required></label>
+            <label>1 % low<input name="low" type="number" step="0.01" min="0" max="9999" placeholder="84" required></label>
+            <label>Latence (ms)<input name="latency" type="number" step="0.01" min="0" max="9999" placeholder="18" required></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Réglages graphiques</legend>
+          <div class="two">
+
+            <label>Qualité<input name="preset" list="presets" required maxlength="40" placeholder="Ultra"></label>
+            <label>Mise à l’échelle<input name="upscaler" list="scalers" required maxlength="50" placeholder="DLSS Qualité"></label>
+            <label>Frame Generation<input name="framegen" list="generators" required maxlength="40" placeholder="Désactivée"></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Configuration</legend>
+          <div class="two hardware"></div>
+        </fieldset>
+        <label>Notes (facultatif)<textarea name="notes" rows="2" maxlength="500" placeholder="Ex. Même trajet de nuit, ray tracing activé"></textarea></label>
+        <p class="error" role="alert"></p>
+      </div>
+      <div class="dialog-actions"><button type="button" class="btn" data-close>Annuler</button><button type="submit" class="btn primary">Enregistrer</button></div>
+    </form>
+  </dialog>
+  <datalist id="presets"><option>Bas</option><option>Moyen</option><option>Élevé</option><option>Ultra</option><option>Personnalisé</option></datalist>
+  <datalist id="scalers"><option>Natif</option><option>DLSS Qualité</option><option>DLSS Équilibré</option><option>DLSS Performance</option><option>FSR Qualité</option><option>XeSS Qualité</option><option>DLAA</option></datalist>
+  <datalist id="generators"><option>Désactivée</option><option>DLSS x2</option><option>DLSS x3</option><option>DLSS x4</option><option>FSR x2</option><option>XeSS x2</option></datalist>
+  <dialog id="details" aria-labelledby="detail-title"></dialog>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <header><h2 id="settings-title">Ma configuration</h2><button type="button" class="icon-btn" data-close aria-label="Fermer"><i data-icon="X"></i></button></header>
+      <div class="dialog-body">
+        <p class="hint">Choisis les réglages à reprendre pour tes prochains tests. Ton historique reste intact.</p>
+        <div class="two hardware"></div>
+
+        <p id="storage-info" class="hint"></p>
+        <p class="error" role="alert"></p>
+      </div>
+      <div class="dialog-actions"><button type="button" data-close class="btn">Annuler</button><button type="submit" class="btn primary">Enregistrer</button></div>
+    </form>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <form id="delete-form">
+      <header><h2 id="confirm-title">Supprimer ce test ?</h2></header>
+      <div class="dialog-body"><p id="delete-name"></p><p class="error" role="alert"></p></div>
+      <div class="dialog-actions"><button type="button" class="btn" data-close autofocus>Annuler</button><button type="submit" class="btn danger">Supprimer</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
